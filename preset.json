@@ -380,7 +380,7 @@
     {
       "id": "template_stardew_valley_bridge",
       "name": "Stardew Valley Bridge",
-      "description": "Connect Ludic consumable items to Stardew Valley on PC via the Ludic Bridge SMAPI mod. Includes Play Pass & Triple Shot Espresso with customizable JSON item mapping and automatic item refund if your PC is offline or your save isn't loaded.",
+      "description": "Two-way bridge between Ludic and Stardew Valley PC via the Ludic Bridge SMAPI mod. Consume Play Pass & Triple Shot Espresso from Ludic (with auto-refund if PC is offline/save not loaded), and send Stone from Stardew's Dimensional Bag into Ludic as a Material item with customizable JSON mappings.",
       "author": "kyuris",
       "isSponsor": false,
       "externalUrl": "https://github.com/kyuris8931/Ludic-Bridge-Stardew-Valley/releases",
@@ -390,7 +390,7 @@
           {
             "id": "stardew_play_pass",
             "name": "Stardew Play Pass",
-            "description": "Consume to grant +1 Play Ticket in Stardew Valley via Ludic Bridge (works even on the Title Screen).",
+            "description": "Consume to grant +1 Play Ticket in Stardew Valley via Ludic Bridge (works even on the Title Screen and automatically pairs your phone IP).",
             "rarity": "RARE",
             "category": "GRATIFICATION",
             "type": "GRATIFICATION",
@@ -412,6 +412,19 @@
             "value": 150,
             "author": "kyuris",
             "tags": ["stardew", "bridge", "espresso", "buff"],
+            "version": "1.0.0",
+            "imageUrls": {}
+          },
+          {
+            "id": "stardew_stone",
+            "name": "Stardew Stone",
+            "description": "Raw stone transported from Stardew Valley through the Dimensional Bag into Ludic.",
+            "rarity": "COMMON",
+            "category": "MATERIAL",
+            "type": "MATERIAL",
+            "value": 5,
+            "author": "kyuris",
+            "tags": ["stardew", "bridge", "material", "stone"],
             "version": "1.0.0",
             "imageUrls": {}
           }
@@ -439,8 +452,21 @@
                 "amountParam": "qty"
               }
             },
-            "label": "Stardew Item Mapping (JSON)",
-            "description": "Maps Ludic item IDs, keys, or names to Stardew Bridge SMAPI actions. Add or edit entries here to link more items without editing the Flow.",
+            "label": "Stardew Outbound Item Map (Ludic -> PC)",
+            "description": "Maps consumed Ludic item IDs, keys, or names to Stardew Bridge SMAPI actions. Edit or add entries here without changing any Flow.",
+            "promptOnInstall": false,
+            "overwriteExisting": false
+          },
+          {
+            "key": "STARDEW_INBOUND_MAP",
+            "defaultValue": {
+              "390": {
+                "ludicItemId": "stardew_stone",
+                "multiplier": 1
+              }
+            },
+            "label": "Dimensional Bag Inbound Map (PC -> Ludic)",
+            "description": "Maps Stardew Valley item IDs (e.g. 390 for Stone, 388 for Wood) or Display Names dropped into the Dimensional Bag to Ludic item IDs. Unmapped items are automatically returned to Stardew.",
             "promptOnInstall": false,
             "overwriteExisting": false
           }
@@ -448,8 +474,8 @@
         "flowActions": [
           {
             "id": "action_stardew_item_bridge",
-            "name": "Stardew Item Bridge Router",
-            "description": "Routes mapped consumed items to the Stardew Valley SMAPI HTTP server with automatic refund on failure.",
+            "name": "Stardew Outbound Bridge (Ludic -> PC)",
+            "description": "Routes mapped consumed Ludic items to the Stardew Valley SMAPI HTTP server with automatic refund on failure.",
             "chains": {
               "main": {
                 "id": "main",
@@ -550,15 +576,68 @@
                 ]
               }
             }
+          },
+          {
+            "id": "action_stardew_dimensional_bag",
+            "name": "Stardew Dimensional Bag (PC -> Ludic)",
+            "description": "Receives items dropped into Stardew Valley's Dimensional Bag, grants mapped Ludic materials, and replies HTTP 200/400 so unmapped items safely return to Stardew.",
+            "chains": {
+              "main": {
+                "id": "main",
+                "name": "Main",
+                "nodes": [
+                  {
+                    "id": "script_receive_bag",
+                    "type": "script",
+                    "label": "Parse Bag Payload & Grant Material",
+                    "params": {
+                      "code": "var body = (typeof http_body === 'string') ? JSON.parse(http_body || '{}') : (http_body || {});\nvar eventName = String(body.event || '');\nif (eventName !== 'StoreItemFromInventory') {\n  ludic.system.setLocal('resp_status', '200');\n  ludic.system.setLocal('resp_body', JSON.stringify({ status: 'ignored', event: eventName }));\n  'ignored';\n} else {\n  var data = body.data || {};\n  var rawId = String(data.id !== undefined && data.id !== null ? data.id : '').trim();\n  var qualifiedId = rawId.indexOf('(O)') === 0 ? rawId : ('(O)' + rawId);\n  var rawName = String(data.name || '').trim();\n  var qty = Math.max(1, Number(data.qty || 1) || 1);\n  var map = (typeof STARDEW_INBOUND_MAP === 'string') ? JSON.parse(STARDEW_INBOUND_MAP || '{}') : (STARDEW_INBOUND_MAP || {});\n  var entry = map[rawId] || map[qualifiedId] || map[rawName];\n  if (!entry) {\n    var lowerId = rawId.toLowerCase();\n    var lowerQualified = qualifiedId.toLowerCase();\n    var lowerName = rawName.toLowerCase();\n    var keys = Object.keys(map);\n    for (var i = 0; i < keys.length; i++) {\n      var k = keys[i].toLowerCase();\n      if (k === lowerId || k === lowerQualified || k === lowerName) {\n        entry = map[keys[i]];\n        break;\n      }\n    }\n  }\n  var targetItemId = (typeof entry === 'string') ? entry : (entry && entry.ludicItemId ? String(entry.ludicItemId).trim() : '');\n  if (!targetItemId) {\n    ludic.system.toast('Dimensional Bag: ' + (rawName || rawId) + ' is not mapped (returned to Stardew).');\n    ludic.system.setLocal('resp_status', '400');\n    ludic.system.setLocal('resp_body', JSON.stringify({ status: 'error', message: 'Item not mapped in STARDEW_INBOUND_MAP' }));\n    'unmapped';\n  } else {\n    var mult = (entry && typeof entry === 'object' && entry.multiplier) ? (Number(entry.multiplier) || 1) : 1;\n    var finalQty = Math.max(1, Math.round(qty * mult));\n    ludic.item.modifyQuantity(targetItemId, finalQty, false);\n    ludic.system.setLocal('resp_status', '200');\n    ludic.system.setLocal('resp_body', JSON.stringify({ status: 'ok', item: targetItemId, qty: finalQty }));\n    'stored:' + targetItemId + 'x' + finalQty;\n  }\n}"
+                    },
+                    "isEnabled": true,
+                    "conditions": []
+                  },
+                  {
+                    "id": "http_reply_stardew",
+                    "type": "http_response",
+                    "label": "Reply to Stardew SMAPI",
+                    "params": {
+                      "status": "%resp_status",
+                      "body": "%resp_body"
+                    },
+                    "isEnabled": true,
+                    "conditions": []
+                  }
+                ]
+              }
+            }
           }
         ],
         "flowProfiles": [
           {
             "id": "profile_stardew_item_bridge",
-            "name": "Stardew Valley Item Bridge",
+            "name": "Stardew Outbound Bridge (Ludic -> PC)",
             "triggerType": "ON_ITEM_CONSUMED",
             "conditions": [],
             "linkedActionIds": ["action_stardew_item_bridge"],
+            "isActive": true
+          },
+          {
+            "id": "profile_stardew_dimensional_bag",
+            "name": "Stardew Dimensional Bag (PC -> Ludic)",
+            "triggerType": "HTTP_REQUEST",
+            "conditions": [
+              {
+                "variable": "%http_method",
+                "operator": "EQUALS",
+                "value": "POST"
+              },
+              {
+                "variable": "%http_path",
+                "operator": "EQUALS",
+                "value": "/"
+              }
+            ],
+            "linkedActionIds": ["action_stardew_dimensional_bag"],
             "isActive": true
           }
         ]
