@@ -375,5 +375,194 @@
         }
       }
     }
+  ],
+    "templates": [
+    {
+      "id": "template_stardew_valley_bridge",
+      "name": "Stardew Valley Bridge",
+      "description": "Connect Ludic consumable items to Stardew Valley on PC via the Ludic Bridge SMAPI mod. Includes Play Pass & Triple Shot Espresso with customizable JSON item mapping and automatic item refund if your PC is offline or your save isn't loaded.",
+      "author": "kyuris",
+      "isSponsor": false,
+      "externalUrl": "https://github.com/kyuris8931/Ludic-Bridge-Stardew-Valley/releases",
+      "externalUrlLabel": "Download Stardew Bridge SMAPI Mod",
+      "content": {
+        "items": [
+          {
+            "id": "stardew_play_pass",
+            "name": "Stardew Play Pass",
+            "description": "Consume to grant +1 Play Ticket in Stardew Valley via Ludic Bridge (works even on the Title Screen).",
+            "rarity": "RARE",
+            "category": "GRATIFICATION",
+            "type": "GRATIFICATION",
+            "value": 100,
+            "author": "kyuris",
+            "tags": ["stardew", "bridge", "ticket", "gaming"],
+            "version": "1.0.0",
+            "imageUrls": {
+              "icon": "https://raw.githubusercontent.com/kyuris8931/Ludic-Habit-RPG-Preset/refs/heads/main/assets/items/ticket.png"
+            }
+          },
+          {
+            "id": "stardew_triple_shot_espresso",
+            "name": "Triple Shot Espresso",
+            "description": "Consume while your Stardew Valley save is loaded to extract a Triple Shot Espresso directly into your in-game inventory.",
+            "rarity": "EPIC",
+            "category": "GRATIFICATION",
+            "type": "GRATIFICATION",
+            "value": 150,
+            "author": "kyuris",
+            "tags": ["stardew", "bridge", "espresso", "buff"],
+            "version": "1.0.0",
+            "imageUrls": {}
+          }
+        ],
+        "variables": [
+          {
+            "key": "STARDEW_HOST",
+            "defaultValue": "192.168.1.100:8080",
+            "label": "Stardew PC Host (IP:Port)",
+            "description": "Local LAN or Tailscale IP and port of the PC running Stardew Valley with the Ludic Bridge SMAPI mod.",
+            "placeholder": "192.168.1.88:8080",
+            "promptOnInstall": true,
+            "overwriteExisting": false
+          },
+          {
+            "key": "STARDEW_ITEM_MAP",
+            "defaultValue": {
+              "stardew_play_pass": {
+                "action": "add_play_ticket",
+                "amountParam": "amount"
+              },
+              "stardew_triple_shot_espresso": {
+                "action": "give_item",
+                "id": "(O)253",
+                "amountParam": "qty"
+              }
+            },
+            "label": "Stardew Item Mapping (JSON)",
+            "description": "Maps Ludic item IDs, keys, or names to Stardew Bridge SMAPI actions. Add or edit entries here to link more items without editing the Flow.",
+            "promptOnInstall": false,
+            "overwriteExisting": false
+          }
+        ],
+        "flowActions": [
+          {
+            "id": "action_stardew_item_bridge",
+            "name": "Stardew Item Bridge Router",
+            "description": "Routes mapped consumed items to the Stardew Valley SMAPI HTTP server with automatic refund on failure.",
+            "chains": {
+              "main": {
+                "id": "main",
+                "name": "Main",
+                "nodes": [
+                  {
+                    "id": "script_route_item",
+                    "type": "script",
+                    "label": "Match Item & Build URL",
+                    "params": {
+                      "code": "var map = (typeof STARDEW_ITEM_MAP === 'string') ? JSON.parse(STARDEW_ITEM_MAP || '{}') : (STARDEW_ITEM_MAP || {});\nvar idKey = String(typeof item_id !== 'undefined' ? item_id : '').trim();\nvar nameKey = String(typeof item_name !== 'undefined' ? item_name : '').trim();\nvar entry = map[idKey] || map[nameKey];\nif (!entry) {\n  var lowerId = idKey.toLowerCase();\n  var lowerName = nameKey.toLowerCase();\n  var keys = Object.keys(map);\n  for (var i = 0; i < keys.length; i++) {\n    var k = keys[i].toLowerCase();\n    if (k === lowerId || k === lowerName) {\n      entry = map[keys[i]];\n      break;\n    }\n  }\n}\nif (!entry || !entry.action) {\n  ludic.system.stop();\n}\nvar rawHost = String(typeof STARDEW_HOST !== 'undefined' ? STARDEW_HOST : '').trim();\nwhile (rawHost.endsWith('/')) {\n  rawHost = rawHost.slice(0, -1);\n}\nvar qty = Math.max(1, Number(typeof item_amount !== 'undefined' ? item_amount : 1) || 1);\nif (!rawHost) {\n  ludic.item.modifyQuantity(idKey, qty, true);\n  ludic.system.toast('Stardew Bridge: Set STARDEW_HOST in Ludic Lab -> Variables. Item refunded.');\n  ludic.system.stop();\n}\nvar lowerHost = rawHost.toLowerCase();\nvar baseUrl = (lowerHost.indexOf('http://') === 0 || lowerHost.indexOf('https://') === 0) ? rawHost : ('http://' + rawHost);\nvar query = ['action=' + encodeURIComponent(entry.action)];\nvar mult = Number(entry.multiplier || 1) || 1;\nvar finalAmount = Math.max(1, Math.round(qty * mult));\nif (entry.amountParam) {\n  query.push(encodeURIComponent(entry.amountParam) + '=' + encodeURIComponent(String(finalAmount)));\n}\nif (entry.id !== undefined && entry.id !== null && String(entry.id).length > 0) {\n  query.push('id=' + encodeURIComponent(String(entry.id)));\n}\nif (entry.params && typeof entry.params === 'object') {\n  var pKeys = Object.keys(entry.params);\n  for (var j = 0; j < pKeys.length; j++) {\n    query.push(encodeURIComponent(pKeys[j]) + '=' + encodeURIComponent(String(entry.params[pKeys[j]])));\n  }\n}\nvar targetUrl = baseUrl + '/?' + query.join('&');\nludic.system.setLocal('target_url', targetUrl);\ntargetUrl;"
+                    },
+                    "isEnabled": true,
+                    "conditions": []
+                  },
+                  {
+                    "id": "http_send_stardew",
+                    "type": "http_get",
+                    "label": "Send Command to Stardew PC",
+                    "params": {
+                      "url": "%target_url",
+                      "output_var": "http_res"
+                    },
+                    "isEnabled": true,
+                    "conditions": []
+                  },
+                  {
+                    "id": "item_rollback_on_fail",
+                    "type": "modify_item_quantity",
+                    "label": "Refund Item on Error",
+                    "params": {
+                      "item_id": "%item_id",
+                      "amount": "%item_amount",
+                      "silent": "true"
+                    },
+                    "isEnabled": true,
+                    "conditions": [
+                      {
+                        "variable": "%http_res.status",
+                        "operator": "NOT_EQUALS",
+                        "value": "ok"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "toast_stardew_ok",
+                    "type": "show_toast",
+                    "label": "Notify Success",
+                    "params": {
+                      "message": "Stardew Bridge: %http_res.message"
+                    },
+                    "isEnabled": true,
+                    "conditions": [
+                      {
+                        "variable": "%http_res.status",
+                        "operator": "EQUALS",
+                        "value": "ok"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "toast_stardew_mod_error",
+                    "type": "show_toast",
+                    "label": "Notify Mod Error",
+                    "params": {
+                      "message": "Stardew Bridge failed: %http_res.message (item refunded)"
+                    },
+                    "isEnabled": true,
+                    "conditions": [
+                      {
+                        "variable": "%http_res.status",
+                        "operator": "EQUALS",
+                        "value": "error"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "toast_stardew_offline",
+                    "type": "show_toast",
+                    "label": "Notify PC Unreachable",
+                    "params": {
+                      "message": "Cannot reach Stardew PC (%STARDEW_HOST). Item refunded."
+                    },
+                    "isEnabled": true,
+                    "conditions": [
+                      {
+                        "variable": "%http_res.status",
+                        "operator": "NOT_EQUALS",
+                        "value": "ok"
+                      },
+                      {
+                        "variable": "%http_res.status",
+                        "operator": "NOT_EQUALS",
+                        "value": "error"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "flowProfiles": [
+          {
+            "id": "profile_stardew_item_bridge",
+            "name": "Stardew Valley Item Bridge",
+            "triggerType": "ON_ITEM_CONSUMED",
+            "conditions": [],
+            "linkedActionIds": ["action_stardew_item_bridge"],
+            "isActive": true
+          }
+        ]
+      }
+    }
   ]
 }
