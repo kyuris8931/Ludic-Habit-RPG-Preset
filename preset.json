@@ -646,7 +646,7 @@
     {
       "id": "template_focus_alchemy_core",
       "name": "Focus Alchemy Core",
-      "description": "Pure Time Ledger Focus Alchemy flow. Converts completed focus sessions (1m+) into Gold rolled in multiples of 5 with D&D Advantage rerolls, capped Stackable Crits, and Golden Hour bonuses — zero items, habits, or facilities required. Expandable with optional Add-on templates.",
+      "description": "Pure Time Ledger Focus Alchemy flow. Converts completed focus sessions (1m+) into Gold rolled in multiples of 5 with visible Advantage rerolls, Lucky Escape protection, and escalating Chain Crits — zero items, habits, or facilities required. Expandable with optional Add-on templates.",
       "author": "kyuris",
       "isSponsor": false,
       "requires": [],
@@ -663,15 +663,10 @@
               "maxCritStacks": 2,
               "critScalingMode": "exponential",
               "baseRerollChance": 0.1,
-              "maxExtraRolls": 4,
-              "goldenHourStart": "09:00",
-              "goldenHourEnd": "10:30",
-              "goldenHourBonusCritChance": 0.05,
-              "goldenHourBonusRerollChance": 0.05,
-              "goldenHourGoldMultiplier": 1.25
+              "maxExtraRolls": 4
             },
             "label": "Focus Alchemy Config (JSON)",
-            "description": "Tune Gold per minute, Advantage reroll chance, Crit multiplier/stack cap, and Golden Hour window without editing any Flow script.",
+            "description": "Tune Gold per minute, Advantage reroll chance, and Chain Crit multiplier/stack cap without editing any Flow script.",
             "promptOnInstall": false,
             "overwriteExisting": false
           }
@@ -680,7 +675,7 @@
           {
             "id": "action_focus_alchemy_core",
             "name": "Focus Alchemy Engine",
-            "description": "Computes Focus Alchemy Gold rewards from Time Ledger sessions using Advantage dice rolls, capped Stackable Crits, Golden Hour perks, and optional Add-on modifiers.",
+            "description": "Computes Focus Alchemy Gold rewards from Time Ledger sessions using visible Advantage rerolls, Lucky Escape cues, batched Living Pulse choreography, escalating Chain Crits, and optional Add-on modifiers.",
             "chains": {
               "main": {
                 "id": "main",
@@ -691,49 +686,7 @@
                     "type": "script",
                     "label": "Focus Alchemy Roll Engine",
                     "params": {
-                      "code": "var safeParse = function(v) { if (typeof v !== 'string') return (v && typeof v === 'object') ? v : {}; try { return JSON.parse(v || '{}') || {}; } catch (e) { return {}; } };\nvar cfg = safeParse(typeof FOCUS_ALCHEMY_CONFIG !== 'undefined' ? FOCUS_ALCHEMY_CONFIG : {});\nvar mod = safeParse(typeof FOCUS_ALCHEMY_MODIFIERS !== 'undefined' ? FOCUS_ALCHEMY_MODIFIERS : {});\nvar durationSec = Number(typeof focus_duration !== 'undefined' ? focus_duration : 0) || 0;\nvar minutes = Math.floor(durationSec / 60);\nif (minutes < 1) { ludic.system.stop(); }\nvar goldPerMinute = Math.max(1, Number(cfg.goldPerMinute !== undefined ? cfg.goldPerMinute : 20) || 20);\nvar goldStep = Math.max(1, Math.floor(Number(cfg.goldStep !== undefined ? cfg.goldStep : 5) || 5));\nvar blockMinutes = Math.max(1, Math.floor(Number(cfg.blockMinutes !== undefined ? cfg.blockMinutes : 5) || 5));\nvar baseCritChance = Number(cfg.baseCritChance !== undefined ? cfg.baseCritChance : 0.1);\nif (isNaN(baseCritChance)) baseCritChance = 0.1;\nvar critMultiplier = Math.max(1, Number(cfg.critMultiplier !== undefined ? cfg.critMultiplier : 1.5) || 1.5);\nvar maxCritStacks = Math.max(0, Math.floor(Number(cfg.maxCritStacks !== undefined ? cfg.maxCritStacks : 2)));\nif (isNaN(maxCritStacks)) maxCritStacks = 2;\nvar critScalingMode = String(cfg.critScalingMode || 'exponential').toLowerCase();\nvar baseRerollChance = Number(cfg.baseRerollChance !== undefined ? cfg.baseRerollChance : 0.1);\nif (isNaN(baseRerollChance)) baseRerollChance = 0.1;\nvar maxExtraRolls = Math.max(0, Math.floor(Number(cfg.maxExtraRolls !== undefined ? cfg.maxExtraRolls : 4)));\nif (isNaN(maxExtraRolls)) maxExtraRolls = 4;\nvar parseHm = function(str) { if (!str || typeof str !== 'string') return -1; var parts = str.trim().split(':'); if (parts.length !== 2) return -1; var h = parseInt(parts[0], 10); var m = parseInt(parts[1], 10); if (isNaN(h) || isNaN(m) || h < 0 || h > 23 || m < 0 || m > 59) return -1; return h * 60 + m; };\nvar startMs = Number(typeof focus_start !== 'undefined' ? focus_start : 0) || Date.now();\nvar startDate = new Date(startMs);\nvar startMinOfDay = startDate.getHours() * 60 + startDate.getMinutes();\nvar ghStart = parseHm(cfg.goldenHourStart !== undefined ? cfg.goldenHourStart : '09:00');\nvar ghEnd = parseHm(cfg.goldenHourEnd !== undefined ? cfg.goldenHourEnd : '10:30');\nvar isGoldenHour = false;\nif (ghStart >= 0 && ghEnd >= 0) { isGoldenHour = (ghStart <= ghEnd) ? (startMinOfDay >= ghStart && startMinOfDay <= ghEnd) : (startMinOfDay >= ghStart || startMinOfDay <= ghEnd); }\nvar ghBonusCrit = isGoldenHour ? (Number(cfg.goldenHourBonusCritChance !== undefined ? cfg.goldenHourBonusCritChance : 0.05) || 0) : 0;\nvar ghBonusReroll = isGoldenHour ? (Number(cfg.goldenHourBonusRerollChance !== undefined ? cfg.goldenHourBonusRerollChance : 0.05) || 0) : 0;\nvar ghGoldMult = isGoldenHour ? (Number(cfg.goldenHourGoldMultiplier !== undefined ? cfg.goldenHourGoldMultiplier : 1.25) || 1) : 1;\nvar modBonusCrit = Number(mod.bonusCritChance || 0) || 0;\nvar modBonusReroll = Number(mod.bonusRerollChance || 0) || 0;\nvar modBonusMaxCrit = Math.floor(Number(mod.bonusMaxCritStacks || 0) || 0);\nvar modGoldMult = Number(mod.goldMultiplier !== undefined ? mod.goldMultiplier : 1) || 1;\nvar capMinutes = Math.max(0, Math.floor(Number(mod.effectiveCapMinutes !== undefined ? mod.effectiveCapMinutes : (cfg.effectiveCapMinutes || 0)) || 0));\nvar overflowRate = Number(mod.overflowRate !== undefined ? mod.overflowRate : (cfg.overflowRate !== undefined ? cfg.overflowRate : 0.5));\nif (isNaN(overflowRate) || overflowRate < 0) overflowRate = 0.5;\nvar empoweredMinutes = (capMinutes > 0) ? Math.min(minutes, capMinutes) : minutes;\nvar overflowMinutes = (capMinutes > 0) ? Math.max(0, minutes - capMinutes) : 0;\nvar blocks = Math.floor(empoweredMinutes / blockMinutes);\nvar effectiveCritChance = Math.min(0.95, Math.max(0, baseCritChance + ghBonusCrit + modBonusCrit));\nvar effectiveRerollChance = Math.min(0.95, Math.max(0, baseRerollChance + ghBonusReroll + modBonusReroll));\nvar effectiveMaxCritStacks = Math.max(0, maxCritStacks + modBonusMaxCrit);\nvar rollCount = 1;\nvar critHits = 0;\nfor (var b = 0; b < blocks; b++) { if (rollCount < (1 + maxExtraRolls) && Math.random() < effectiveRerollChance) { rollCount++; } if (critHits < effectiveMaxCritStacks && Math.random() < effectiveCritChance) { critHits++; } }\nvar baseCeiling = (empoweredMinutes * goldPerMinute) + Math.floor(overflowMinutes * goldPerMinute * overflowRate);\nvar maxSteps = Math.max(1, Math.floor(baseCeiling / goldStep));\nvar bestStep = 0;\nfor (var r = 0; r < rollCount; r++) { var stepRoll = Math.floor(Math.random() * maxSteps) + 1; if (stepRoll > bestStep) bestStep = stepRoll; }\nvar rolledBaseGold = bestStep * goldStep;\nvar critTotalMult = 1;\nif (critHits > 0) { critTotalMult = (critScalingMode === 'additive') ? (1 + critHits * (critMultiplier - 1)) : Math.pow(critMultiplier, critHits); }\nvar combinedMult = critTotalMult * ghGoldMult * modGoldMult;\nvar rawGold = rolledBaseGold * combinedMult;\nvar finalGold = Math.max(goldStep, Math.round(rawGold / goldStep) * goldStep);\nvar isCrit = critHits > 0;\nvar titlePrefix = isCrit ? (critHits >= 2 ? ('SUPER CRIT x' + critHits + '!') : 'CRITICAL FOCUS!') : (isGoldenHour ? 'Golden Hour Focus' : 'Focus Alchemy');\nvar headerTitle = titlePrefix + ' (' + minutes + 'm)';\nludic.reward.grantBulk([{ type: 'GOLD', id: '', amount: finalGold, level: 1, chance: 1.0 }], headerTitle, 'FLOW');\nvar summaryParts = [minutes + 'm'];\nif (isGoldenHour) summaryParts.push('Golden Hour');\nsummaryParts.push(rollCount > 1 ? ('Adv ' + rollCount + 'd: ' + rolledBaseGold) : ('Roll: ' + rolledBaseGold));\nif (isCrit) summaryParts.push('Crit x' + critHits + ' (' + critTotalMult.toFixed(2) + 'x)');\nif (ghGoldMult > 1) summaryParts.push('GH ' + ghGoldMult + 'x');\nvar summary = summaryParts.join(' | ') + ' -> +' + finalGold + ' Gold';\nludic.system.setLocal('focus_is_crit', isCrit ? 'true' : 'false');\nludic.system.setLocal('focus_gold', String(finalGold));\nludic.system.setLocal('focus_summary', summary);\nsummary;"
-                    },
-                    "isEnabled": true,
-                    "conditions": []
-                  },
-                  {
-                    "id": "haptic_focus_crit",
-                    "type": "haptic",
-                    "label": "Crit Success Haptic",
-                    "params": {
-                      "style": "SUCCESS"
-                    },
-                    "isEnabled": true,
-                    "conditions": [
-                      {
-                        "variable": "%focus_is_crit",
-                        "operator": "EQUALS",
-                        "value": "true"
-                      }
-                    ]
-                  },
-                  {
-                    "id": "haptic_focus_normal",
-                    "type": "haptic",
-                    "label": "Normal Focus Haptic",
-                    "params": {
-                      "style": "LIGHT"
-                    },
-                    "isEnabled": true,
-                    "conditions": [
-                      {
-                        "variable": "%focus_is_crit",
-                        "operator": "EQUALS",
-                        "value": "false"
-                      }
-                    ]
-                  },
-                  {
-                    "id": "toast_focus_breakdown",
-                    "type": "show_toast",
-                    "label": "Roll Breakdown Toast",
-                    "params": {
-                      "message": "%focus_summary"
+                      "code": "var safeParse = function(v) { if (typeof v !== 'string') return (v && typeof v === 'object') ? v : {}; try { return JSON.parse(v || '{}') || {}; } catch (e) { return {}; } };\nvar cfg = safeParse(typeof FOCUS_ALCHEMY_CONFIG !== 'undefined' ? FOCUS_ALCHEMY_CONFIG : {});\nvar mod = safeParse(typeof FOCUS_ALCHEMY_MODIFIERS !== 'undefined' ? FOCUS_ALCHEMY_MODIFIERS : {});\nvar durationSec = Number(typeof focus_duration !== 'undefined' ? focus_duration : 0) || 0;\nvar minutes = Math.floor(durationSec / 60);\nif (minutes < 1) { ludic.system.stop(); }\nvar goldPerMinute = Math.max(1, Number(cfg.goldPerMinute !== undefined ? cfg.goldPerMinute : 20) || 20);\nvar goldStep = Math.max(1, Math.floor(Number(cfg.goldStep !== undefined ? cfg.goldStep : 5) || 5));\nvar blockMinutes = Math.max(1, Math.floor(Number(cfg.blockMinutes !== undefined ? cfg.blockMinutes : 5) || 5));\nvar baseCritChance = Number(cfg.baseCritChance !== undefined ? cfg.baseCritChance : 0.1);\nif (isNaN(baseCritChance)) baseCritChance = 0.1;\nvar critMultiplier = Math.max(1, Number(cfg.critMultiplier !== undefined ? cfg.critMultiplier : 1.5) || 1.5);\nvar maxCritStacks = Math.max(0, Math.floor(Number(cfg.maxCritStacks !== undefined ? cfg.maxCritStacks : 2)));\nif (isNaN(maxCritStacks)) maxCritStacks = 2;\nvar critScalingMode = String(cfg.critScalingMode || 'exponential').toLowerCase();\nvar baseRerollChance = Number(cfg.baseRerollChance !== undefined ? cfg.baseRerollChance : 0.1);\nif (isNaN(baseRerollChance)) baseRerollChance = 0.1;\nvar maxExtraRolls = Math.max(0, Math.floor(Number(cfg.maxExtraRolls !== undefined ? cfg.maxExtraRolls : 4)));\nif (isNaN(maxExtraRolls)) maxExtraRolls = 4;\nvar modBonusCrit = Number(mod.bonusCritChance || 0) || 0;\nvar modBonusReroll = Number(mod.bonusRerollChance || 0) || 0;\nvar modBonusMaxCrit = Math.floor(Number(mod.bonusMaxCritStacks || 0) || 0);\nvar modGoldMult = Number(mod.goldMultiplier !== undefined ? mod.goldMultiplier : 1) || 1;\nvar capMinutes = Math.max(0, Math.floor(Number(mod.effectiveCapMinutes !== undefined ? mod.effectiveCapMinutes : (cfg.effectiveCapMinutes || 0)) || 0));\nvar overflowRate = Number(mod.overflowRate !== undefined ? mod.overflowRate : (cfg.overflowRate !== undefined ? cfg.overflowRate : 0.5));\nif (isNaN(overflowRate) || overflowRate < 0) overflowRate = 0.5;\nvar empoweredMinutes = (capMinutes > 0) ? Math.min(minutes, capMinutes) : minutes;\nvar overflowMinutes = (capMinutes > 0) ? Math.max(0, minutes - capMinutes) : 0;\nvar blocks = Math.floor(empoweredMinutes / blockMinutes);\nvar effectiveCritChance = Math.min(0.95, Math.max(0, baseCritChance + modBonusCrit));\nvar effectiveRerollChance = Math.min(0.95, Math.max(0, baseRerollChance + modBonusReroll));\nvar effectiveMaxCritStacks = Math.max(0, maxCritStacks + modBonusMaxCrit);\nvar rollCount = 1;\nvar critHits = 0;\nfor (var b = 0; b < blocks; b++) { if (rollCount < (1 + maxExtraRolls) && Math.random() < effectiveRerollChance) { rollCount++; } if (critHits < effectiveMaxCritStacks && Math.random() < effectiveCritChance) { critHits++; } }\nvar baseCeiling = (empoweredMinutes * goldPerMinute) + Math.floor(overflowMinutes * goldPerMinute * overflowRate);\nvar maxSteps = Math.max(1, Math.floor(baseCeiling / goldStep));\nvar rolls = [];\nfor (var r = 0; r < rollCount; r++) { var stepRoll = Math.floor(Math.random() * maxSteps) + 1; rolls.push(stepRoll * goldStep); }\nvar firstRoll = rolls[0];\nvar bestRoll = firstRoll;\nvar critTotalMult = 1;\nif (critHits > 0) { critTotalMult = (critScalingMode === 'additive') ? (1 + critHits * (critMultiplier - 1)) : Math.pow(critMultiplier, critHits); }\nvar isCrit = critHits > 0;\nvar hasReroll = rollCount > 1;\nvar feed = ludic.ui.batch('Focus Alchemy');\nfeed.info(minutes + 'm Focus · Base Roll ' + firstRoll + 'G', { tone: 'slate', haptic: 'light' });\nfor (var rr = 1; rr < rolls.length; rr++) { var curRoll = rolls[rr]; if (curRoll > bestRoll) { feed.callout('REROLL #' + rr + '! ' + bestRoll + 'G → ' + curRoll + 'G ↑', { tone: 'teal', haptic: 'medium' }); bestRoll = curRoll; } else { feed.info('Lucky Escape! Rolled ' + curRoll + 'G (kept ' + bestRoll + 'G)', { tone: 'neutral', haptic: 'light' }); } }\nvar rolledBaseGold = bestRoll;\nfor (var c = 1; c <= critHits; c++) { var stepMult = (critScalingMode === 'additive') ? (1 + c * (critMultiplier - 1)) : Math.pow(critMultiplier, c); var stepGold = Math.max(goldStep, Math.round((rolledBaseGold * stepMult * modGoldMult) / goldStep) * goldStep); var label = c >= 3 ? ('SUPER CRIT x' + c + '!!!') : (c === 2 ? 'DOUBLE CRIT x2!!' : 'CRITICAL HIT!'); var tone = c >= 2 ? 'plum' : 'gold'; var haptic = c >= 3 ? 'success' : (c === 2 ? 'heavy' : 'medium'); feed.callout(label + ' ' + stepMult.toFixed(2) + 'x → ' + stepGold + 'G', { tone: tone, haptic: haptic }); }\nvar combinedMult = critTotalMult * modGoldMult;\nvar rawGold = rolledBaseGold * combinedMult;\nvar finalGold = Math.max(goldStep, Math.round(rawGold / goldStep) * goldStep);\nvar headerTitle = (critHits >= 2 && hasReroll) ? 'MYTHIC ALCHEMY!' : (critHits >= 2 ? ('CHAIN CRIT x' + critHits + '!') : (isCrit ? 'CRITICAL FOCUS!' : (hasReroll ? 'Fated Reroll' : 'Focus Alchemy')));\nludic.reward.grantBulk([{ type: 'GOLD', id: '', amount: finalGold, level: 1, chance: 1.0 }], headerTitle, 'FLOW');\nvar summaryParts = [minutes + 'm'];\nsummaryParts.push(hasReroll ? ('Adv ' + rollCount + 'd: ' + rolledBaseGold + 'G') : ('Roll: ' + rolledBaseGold + 'G'));\nif (isCrit) summaryParts.push('Crit x' + critHits + ' (' + critTotalMult.toFixed(2) + 'x)');\nvar summary = summaryParts.join(' | ') + ' -> +' + finalGold + ' Gold';\nludic.system.setLocal('focus_is_crit', isCrit ? 'true' : 'false');\nludic.system.setLocal('focus_gold', String(finalGold));\nludic.system.setLocal('focus_summary', summary);\nsummary;"
                     },
                     "isEnabled": true,
                     "conditions": []
