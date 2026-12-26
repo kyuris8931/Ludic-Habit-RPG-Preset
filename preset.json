@@ -783,7 +783,7 @@
                     "selection": {
                       "rangeType": "RANGED",
                       "rangeValue": 2,
-                      "scope": "UP_TO",
+                      "scope": "WITHIN",
                       "validTarget": "ENEMY",
                       "targetState": "ALIVE",
                       "direction": "ALL"
@@ -825,7 +825,7 @@
                     "selection": {
                       "rangeType": "GLOBAL",
                       "rangeValue": 1,
-                      "scope": "UP_TO",
+                      "scope": "WITHIN",
                       "validTarget": "ENEMY",
                       "targetState": "ALIVE",
                       "direction": "ALL"
@@ -871,7 +871,7 @@
                     "selection": {
                       "rangeType": "SELF",
                       "rangeValue": 1,
-                      "scope": "UP_TO",
+                      "scope": "WITHIN",
                       "validTarget": "SELF",
                       "targetState": "ALIVE",
                       "direction": "ALL"
