@@ -713,6 +713,279 @@
           }
         ]
       }
+    },
+    {
+      "id": "template_mercenary_kael",
+      "name": "Kael — Coin-Slinger (Tier-2 Flow)",
+      "description": "Zero-setup validation hero for Tier-2 Scoped Skill Flow (TRIGGER_FLOW). Includes Bounty Coin item, Kael the Mercenary, Pay-to-Slay active skill (burns 1 Bounty Coin for 2.5x Overcharged strike, or deals 0.65x Fallback strike when broke), Bounty Collector ON_KILL talent (+50 Gold, +1 Bounty Coin, +15% HP heal), and 2 scoped FlowActions in Flow Lab with zero global FlowProfiles.",
+      "author": "kyuris",
+      "isSponsor": false,
+      "content": {
+        "items": [
+          {
+            "id": "item_mercenary_coin",
+            "name": "Bounty Coin",
+            "description": "Mercenary ammunition spent by Kael's Pay-to-Slay skill to trigger an Overcharged Strike. Buy cheaply in the Shop or earn +1 on every kill via Bounty Collector.",
+            "rarity": "COMMON",
+            "category": "MATERIAL",
+            "type": "MATERIAL",
+            "value": 10,
+            "isInShop": true,
+            "isDroppable": true,
+            "author": "kyuris",
+            "tags": ["mercenary", "combat", "coin", "flow"],
+            "version": "1.0.0",
+            "imageUrl": "https://raw.githubusercontent.com/kyuris8931/Ludic-Habit-RPG-Preset/refs/heads/main/assets/ui/gold.png",
+            "imageUrls": {
+              "icon": "https://raw.githubusercontent.com/kyuris8931/Ludic-Habit-RPG-Preset/refs/heads/main/assets/ui/gold.png"
+            }
+          }
+        ],
+        "heroes": [
+          {
+            "id": "hero_mercenary_kael",
+            "key": "kael_mercenary",
+            "name": "Kael",
+            "rarity": "SSR",
+            "role": "HERO",
+            "baseStats": {
+              "maxHp": 220,
+              "attackPower": 45
+            },
+            "maxGauge": 100,
+            "normalAttackId": "skill_merc_quick_slash",
+            "normalSkillId": "skill_merc_pay_to_slay",
+            "talentSkillId": "skill_merc_bounty_collector",
+            "author": "kyuris",
+            "authorNotes": "Turn-1 testable Coin-Slinger Mercenary showcasing Tier-2 Scoped FlowActions without global FlowProfiles.",
+            "createdAt": "2026-12-26",
+            "tags": ["mercenary", "flow", "tier2", "bounty"],
+            "version": "1.0.0",
+            "imageUrls": {
+              "portrait": "https://raw.githubusercontent.com/kyuris8931/Ludic-Habit-RPG-Preset/refs/heads/main/assets/heroes/hero_jack_potrait.png",
+              "idle": "https://raw.githubusercontent.com/kyuris8931/Ludic-Habit-RPG-Preset/refs/heads/main/assets/heroes/hero_jack.png"
+            },
+            "skills": [
+              {
+                "id": "skill_merc_quick_slash",
+                "key": "merc_quick_slash",
+                "name": "Quick Slash",
+                "description": "Fast close-to-mid range blade strike (up to 2 tiles) dealing 1.0x ATK.",
+                "type": "NORMAL_ATTACK",
+                "spCost": 0,
+                "imageUrl": "https://raw.githubusercontent.com/kyuris8931/Ludic-Habit-RPG-Preset/refs/heads/main/assets/skills/shuriken.png",
+                "author": "kyuris",
+                "tags": ["mercenary", "basic", "attack"],
+                "version": "1.0.0",
+                "skillLogic": {
+                  "spCost": 0,
+                  "targeting": {
+                    "selection": {
+                      "rangeType": "RANGED",
+                      "rangeValue": 2,
+                      "scope": "UP_TO",
+                      "validTarget": "ENEMY",
+                      "targetState": "ALIVE",
+                      "direction": "ALL"
+                    },
+                    "impact": {
+                      "shape": "SINGLE",
+                      "size": 0
+                    }
+                  },
+                  "pipeline": [
+                    {
+                      "#class": "Instant",
+                      "type": "DAMAGE",
+                      "multiplier": 1.0,
+                      "params": {},
+                      "subject": {
+                        "#class": "PrimaryTarget"
+                      },
+                      "filter": "ENEMIES",
+                      "conditions": []
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "skill_merc_pay_to_slay",
+                "key": "merc_pay_to_slay",
+                "name": "Pay-to-Slay",
+                "description": "Always castable at any range (1 SP). Spends 1 Bounty Coin from Inventory for a 2.5x ATK Overcharged Strike; if out of coins, executes a 0.65x ATK Fallback Strike.",
+                "type": "NORMAL_SKILL",
+                "spCost": 1,
+                "imageUrl": "https://raw.githubusercontent.com/kyuris8931/Ludic-Habit-RPG-Preset/refs/heads/main/assets/skills/bomb.png",
+                "author": "kyuris",
+                "tags": ["mercenary", "flow", "burst", "tier2"],
+                "version": "1.0.0",
+                "skillLogic": {
+                  "spCost": 1,
+                  "targeting": {
+                    "selection": {
+                      "rangeType": "GLOBAL",
+                      "rangeValue": 1,
+                      "scope": "UP_TO",
+                      "validTarget": "ENEMY",
+                      "targetState": "ALIVE",
+                      "direction": "ALL"
+                    },
+                    "impact": {
+                      "shape": "SINGLE",
+                      "size": 0
+                    }
+                  },
+                  "pipeline": [
+                    {
+                      "#class": "Instant",
+                      "type": "TRIGGER_FLOW",
+                      "multiplier": 2.5,
+                      "params": {
+                        "actionId": "action_merc_pay_to_slay"
+                      },
+                      "subject": {
+                        "#class": "PrimaryTarget"
+                      },
+                      "filter": "ENEMIES",
+                      "conditions": []
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "skill_merc_bounty_collector",
+                "key": "merc_bounty_collector",
+                "name": "Bounty Collector",
+                "description": "On Kill: Claims +50 real Gold, reloads +1 Bounty Coin into Inventory, and heals Kael for 15% of Max HP via scoped FlowAction.",
+                "type": "TALENT",
+                "spCost": 0,
+                "imageUrl": "https://raw.githubusercontent.com/kyuris8931/Ludic-Habit-RPG-Preset/refs/heads/main/assets/skills/shield.png",
+                "author": "kyuris",
+                "tags": ["mercenary", "talent", "on_kill", "flow"],
+                "version": "1.0.0",
+                "skillLogic": {
+                  "spCost": 0,
+                  "trigger": "ON_KILL",
+                  "anchor": "CASTER",
+                  "targeting": {
+                    "selection": {
+                      "rangeType": "SELF",
+                      "rangeValue": 1,
+                      "scope": "UP_TO",
+                      "validTarget": "SELF",
+                      "targetState": "ALIVE",
+                      "direction": "ALL"
+                    },
+                    "impact": {
+                      "shape": "SINGLE",
+                      "size": 0
+                    }
+                  },
+                  "pipeline": [
+                    {
+                      "#class": "Instant",
+                      "type": "TRIGGER_FLOW",
+                      "multiplier": 1.0,
+                      "params": {
+                        "actionId": "action_merc_claim_bounty"
+                      },
+                      "subject": {
+                        "#class": "PrimaryTarget"
+                      },
+                      "filter": "ALLIES",
+                      "conditions": []
+                    }
+                  ],
+                  "talentRules": [
+                    {
+                      "id": "rule_bounty_collector",
+                      "trigger": "ON_KILL",
+                      "anchor": "CASTER",
+                      "cooldownTurns": 0,
+                      "triggerConditions": [],
+                      "pipeline": [
+                        {
+                          "#class": "Instant",
+                          "type": "TRIGGER_FLOW",
+                          "multiplier": 1.0,
+                          "params": {
+                            "actionId": "action_merc_claim_bounty"
+                          },
+                          "subject": {
+                            "#class": "PrimaryTarget"
+                          },
+                          "filter": "ALLIES",
+                          "conditions": []
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ],
+        "flowActions": [
+          {
+            "id": "action_merc_pay_to_slay",
+            "name": "Mercenary: Pay-to-Slay",
+            "description": "Scoped Tier-2 combat action for Kael. Consumes 1 Bounty Coin for an Overcharged Strike (caster_attack * skill_multiplier), or falls back to 0.65x ATK if out of coins.",
+            "chains": {
+              "main": {
+                "id": "main",
+                "name": "Main",
+                "nodes": [
+                  {
+                    "id": "query_bounty_coin",
+                    "type": "item_query",
+                    "label": "Check Bounty Coin Stock",
+                    "params": {
+                      "query": "item_mercenary_coin",
+                      "output_var": "coin_info"
+                    },
+                    "isEnabled": true,
+                    "conditions": []
+                  },
+                  {
+                    "id": "script_pay_to_slay",
+                    "type": "script",
+                    "label": "Branch Overcharged vs Fallback Strike",
+                    "params": {
+                      "code": "var qty = (typeof coin_info !== 'undefined' && coin_info && coin_info.quantity) ? Number(coin_info.quantity) : 0;\nvar atk = Number(trigger.caster_attack || 45);\nvar mult = Number(trigger.skill_multiplier || 2.5);\nif (qty >= 1) {\n  ludic.item.modifyQuantity('item_mercenary_coin', -1, false, 1);\n  var dmg = Math.max(1, Math.round(atk * mult));\n  ludic.combat.damage(trigger.target_id, dmg, trigger.caster_id, 'IMMEDIATE');\n  ludic.system.toast('Paid 1 Bounty Coin! Overcharged Strike (' + dmg + ' DMG)');\n  'OVERCHARGED:' + dmg;\n} else {\n  var fallbackDmg = Math.max(1, Math.round(atk * 0.65));\n  ludic.combat.damage(trigger.target_id, fallbackDmg, trigger.caster_id, 'IMMEDIATE');\n  ludic.system.toast('No Bounty Coin! Fallback Strike (' + fallbackDmg + ' DMG)');\n  'FALLBACK:' + fallbackDmg;\n}"
+                    },
+                    "isEnabled": true,
+                    "conditions": []
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "id": "action_merc_claim_bounty",
+            "name": "Mercenary: Claim Bounty",
+            "description": "Scoped Tier-2 ON_KILL action for Kael. Grants +50 Gold, reloads +1 Bounty Coin, and heals Kael for 15% Max HP.",
+            "chains": {
+              "main": {
+                "id": "main",
+                "name": "Main",
+                "nodes": [
+                  {
+                    "id": "script_claim_bounty",
+                    "type": "script",
+                    "label": "Grant Gold, Reload Coin & Heal",
+                    "params": {
+                      "code": "var maxHp = Number(trigger.caster_max_hp || 200);\nvar healAmt = Math.max(10, Math.round(maxHp * 0.15));\nludic.reward.grantBulk([{ type: 'GOLD', id: '', amount: 50, level: 1, chance: 1.0 }], 'Bounty Collector', 'FLOW');\nludic.item.modifyQuantity('item_mercenary_coin', 1, false, 1);\nludic.combat.heal(trigger.caster_id, healAmt, trigger.caster_id, 'IMMEDIATE');\nludic.system.toast('Bounty Claimed! +50 Gold, +1 Bounty Coin & +' + healAmt + ' HP');\n'BOUNTY:' + healAmt;"
+                    },
+                    "isEnabled": true,
+                    "conditions": []
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "flowProfiles": []
+      }
     }
   ]
 }
