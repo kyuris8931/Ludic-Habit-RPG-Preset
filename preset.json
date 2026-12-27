@@ -987,5 +987,652 @@
         "flowProfiles": []
       }
     }
+  ],
+  "heroes": [
+    {
+      "id": "hero_tir_mcdohl",
+      "key": "tir_mcdohl",
+      "name": "Tir McDohl",
+      "description": "Bearer of the Soul Eater (Plain Baseline). Cursed reaper who harvests [Soul Burden] from every fallen unit, flips spatial range from Black Shadow to Hell at 4+ stacks, cheats death with True Rune's Toll, and finishes with Judgement.",
+      "rarity": "SSR",
+      "role": "HERO",
+      "baseStats": {
+        "maxHp": 400,
+        "attackPower": 100
+      },
+      "maxGauge": 100,
+      "talentSkillId": "talent_soul_eater",
+      "normalAttackId": "tir_normal_attack",
+      "normalSkillId": "tir_black_shadow",
+      "ultimateSkillId": "tir_judgement",
+      "author": "kyuris",
+      "authorNotes": "Plain baseline Tir McDohl kit showcasing ATK_MOD, ANTI_HEAL, TriggerTargetTeam, dynamic stack/max-HP scaling, Enhanced Form override, SmartSelect All, and ON_FATAL_DAMAGE cheat death.",
+      "createdAt": "2026-12-27",
+      "tags": ["suikoden", "tir", "reaper", "ssr", "finisher"],
+      "version": "1.0.0",
+      "imageUrls": {
+        "portrait": "https://raw.githubusercontent.com/kyuris8931/Ludic-Habit-RPG-Preset/refs/heads/main/assets/heroes/hero_sasuke_potrait.png",
+        "idle": "https://raw.githubusercontent.com/kyuris8931/Ludic-Habit-RPG-Preset/refs/heads/main/assets/heroes/hero_sasuke.png"
+      },
+      "skills": [
+        {
+          "id": "talent_soul_eater",
+          "key": "soul_eater",
+          "name": "Curse of the Soul Eater",
+          "description": "Soul Harvest: Any unit death grants +1 [Soul Burden] (+2 if Ally) and +15 Gauge. Echo of the Fallen: End turn deals 0.20x ATK/stack to EXACT 1 ALL (+50% vs [Marked Soul]). True Rune's Toll: Fatal hit with 3+ stacks consumes 3 to survive and heal 25% Max HP (4T CD).",
+          "type": "TALENT",
+          "spCost": 0,
+          "imageUrl": "https://raw.githubusercontent.com/kyuris8931/Ludic-Habit-RPG-Preset/refs/heads/main/assets/skills/poison.png",
+          "author": "kyuris",
+          "tags": ["tir", "talent", "soul_eater"],
+          "version": "1.0.0",
+          "signatureStatuses": [
+            {
+              "id": "STATUS_SOUL_BURDEN",
+              "name": "Soul Burden",
+              "description": "Permanent, undispellable curse stack. +10% ATK & +5% Vulnerability per stack (max 5).",
+              "imageUrl": "https://raw.githubusercontent.com/kyuris8931/Ludic-Habit-RPG-Preset/refs/heads/main/assets/skills/poison.png",
+              "traits": [
+                { "trait": "ATK_MOD", "value": 0.10 },
+                { "trait": "VULNERABILITY", "value": 0.05 }
+              ],
+              "category": "BUFF",
+              "isDispellable": false,
+              "defaultDuration": -1,
+              "author": "kyuris",
+              "version": "1.0.0"
+            },
+            {
+              "id": "STATUS_MARKED_SOUL",
+              "name": "Marked Soul",
+              "description": "Dispellable soul mark. -15% ATK & -50% Healing Received for 2 turns.",
+              "imageUrl": "https://raw.githubusercontent.com/kyuris8931/Ludic-Habit-RPG-Preset/refs/heads/main/assets/skills/stun.png",
+              "traits": [
+                { "trait": "ATK_MOD", "value": -0.15 },
+                { "trait": "ANTI_HEAL", "value": 0.50 }
+              ],
+              "category": "DEBUFF",
+              "isDispellable": true,
+              "defaultDuration": 2,
+              "author": "kyuris",
+              "version": "1.0.0"
+            }
+          ],
+          "skillLogic": {
+            "spCost": 0,
+            "targeting": {
+              "selection": {
+                "rangeType": "RANGED",
+                "rangeValue": 1,
+                "scope": "EXACT",
+                "validTarget": "ENEMY",
+                "targetState": "ALIVE",
+                "direction": "ALL"
+              },
+              "impact": {
+                "shape": "RADIUS",
+                "size": 1
+              }
+            },
+            "pipeline": [],
+            "talentRules": [
+              {
+                "id": "rule_true_runes_toll",
+                "trigger": "ON_FATAL_DAMAGE",
+                "anchor": "CASTER",
+                "cooldownTurns": 4,
+                "triggerConditions": [
+                  {
+                    "#class": "HasStatus",
+                    "subject": {
+                      "#class": "SmartSelect",
+                      "team": "ALLY",
+                      "criteria": "CASTER",
+                      "count": 1
+                    },
+                    "statusId": "STATUS_SOUL_BURDEN",
+                    "minStacks": 3
+                  }
+                ],
+                "pipeline": [
+                  {
+                    "#class": "Instant",
+                    "type": "CONSUME_STATUS",
+                    "multiplier": 3.0,
+                    "params": { "statusId": "STATUS_SOUL_BURDEN" },
+                    "subject": {
+                      "#class": "SmartSelect",
+                      "team": "ALLY",
+                      "criteria": "CASTER",
+                      "count": 1
+                    },
+                    "filter": "ALLIES",
+                    "conditions": []
+                  },
+                  {
+                    "#class": "Instant",
+                    "type": "HEAL",
+                    "multiplier": 0.25,
+                    "params": { "scaleMode": "TARGET_MAX_HP" },
+                    "subject": {
+                      "#class": "SmartSelect",
+                      "team": "ALLY",
+                      "criteria": "CASTER",
+                      "count": 1
+                    },
+                    "filter": "ALLIES",
+                    "conditions": []
+                  }
+                ]
+              },
+              {
+                "id": "rule_soul_harvest_enemy",
+                "trigger": "ON_ANY_UNIT_DEATH",
+                "anchor": "CASTER",
+                "cooldownTurns": 0,
+                "triggerConditions": [
+                  { "#class": "TriggerTargetTeam", "team": "ENEMY" }
+                ],
+                "pipeline": [
+                  {
+                    "#class": "Status",
+                    "statusId": "STATUS_SOUL_BURDEN",
+                    "category": "BUFF",
+                    "isDispellable": false,
+                    "duration": -1,
+                    "stackType": "ADD_INTENSITY",
+                    "stacks": 1,
+                    "maxStacks": 5,
+                    "value": 0.0,
+                    "subject": {
+                      "#class": "SmartSelect",
+                      "team": "ALLY",
+                      "criteria": "CASTER",
+                      "count": 1
+                    },
+                    "filter": "ALLIES",
+                    "conditions": []
+                  },
+                  {
+                    "#class": "Instant",
+                    "type": "RESOURCE_MOD",
+                    "multiplier": 15.0,
+                    "params": { "resource": "GAUGE" },
+                    "subject": {
+                      "#class": "SmartSelect",
+                      "team": "ALLY",
+                      "criteria": "CASTER",
+                      "count": 1
+                    },
+                    "filter": "ALLIES",
+                    "conditions": []
+                  }
+                ]
+              },
+              {
+                "id": "rule_soul_harvest_ally",
+                "trigger": "ON_ANY_UNIT_DEATH",
+                "anchor": "CASTER",
+                "cooldownTurns": 0,
+                "triggerConditions": [
+                  { "#class": "TriggerTargetTeam", "team": "ALLY" }
+                ],
+                "pipeline": [
+                  {
+                    "#class": "Status",
+                    "statusId": "STATUS_SOUL_BURDEN",
+                    "category": "BUFF",
+                    "isDispellable": false,
+                    "duration": -1,
+                    "stackType": "ADD_INTENSITY",
+                    "stacks": 2,
+                    "maxStacks": 5,
+                    "value": 0.0,
+                    "subject": {
+                      "#class": "SmartSelect",
+                      "team": "ALLY",
+                      "criteria": "CASTER",
+                      "count": 1
+                    },
+                    "filter": "ALLIES",
+                    "conditions": []
+                  },
+                  {
+                    "#class": "Instant",
+                    "type": "RESOURCE_MOD",
+                    "multiplier": 15.0,
+                    "params": { "resource": "GAUGE" },
+                    "subject": {
+                      "#class": "SmartSelect",
+                      "team": "ALLY",
+                      "criteria": "CASTER",
+                      "count": 1
+                    },
+                    "filter": "ALLIES",
+                    "conditions": []
+                  }
+                ]
+              },
+              {
+                "id": "rule_echo_of_the_fallen",
+                "trigger": "ON_TURN_END",
+                "anchor": "CASTER",
+                "cooldownTurns": 0,
+                "triggerConditions": [
+                  {
+                    "#class": "HasStatus",
+                    "subject": {
+                      "#class": "SmartSelect",
+                      "team": "ALLY",
+                      "criteria": "CASTER",
+                      "count": 1
+                    },
+                    "statusId": "STATUS_SOUL_BURDEN",
+                    "minStacks": 1
+                  }
+                ],
+                "pipeline": [
+                  {
+                    "#class": "Instant",
+                    "type": "DAMAGE",
+                    "multiplier": 0.0,
+                    "params": {
+                      "scaleStatusId": "STATUS_SOUL_BURDEN",
+                      "scalePerStack": "0.20",
+                      "scaleSubject": "CASTER"
+                    },
+                    "subject": { "#class": "PrimaryTarget" },
+                    "filter": "ENEMIES",
+                    "conditions": []
+                  },
+                  {
+                    "#class": "Instant",
+                    "type": "DAMAGE",
+                    "multiplier": 0.0,
+                    "params": {
+                      "scaleStatusId": "STATUS_SOUL_BURDEN",
+                      "scalePerStack": "0.10",
+                      "scaleSubject": "CASTER"
+                    },
+                    "subject": { "#class": "PrimaryTarget" },
+                    "filter": "ENEMIES",
+                    "conditions": [
+                      {
+                        "#class": "HasStatus",
+                        "subject": { "#class": "PrimaryTarget" },
+                        "statusId": "STATUS_MARKED_SOUL",
+                        "minStacks": 1
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "tir_normal_attack",
+          "key": "deadly_fingertips",
+          "name": "Deadly Fingertips",
+          "description": "WITHIN 2 FORWARD, Single Enemy. Deals 1.0x ATK and inflicts [Marked Soul] for 2 turns.",
+          "type": "NORMAL_ATTACK",
+          "spCost": 0,
+          "imageUrl": "https://raw.githubusercontent.com/kyuris8931/Ludic-Habit-RPG-Preset/refs/heads/main/assets/skills/shuriken.png",
+          "author": "kyuris",
+          "tags": ["tir", "basic", "mark"],
+          "version": "1.0.0",
+          "skillLogic": {
+            "spCost": 0,
+            "targeting": {
+              "selection": {
+                "rangeType": "RANGED",
+                "rangeValue": 2,
+                "scope": "WITHIN",
+                "validTarget": "ENEMY",
+                "targetState": "ALIVE",
+                "direction": "FORWARD"
+              },
+              "impact": {
+                "shape": "SINGLE",
+                "size": 0
+              }
+            },
+            "pipeline": [
+              {
+                "#class": "Instant",
+                "type": "DAMAGE",
+                "multiplier": 1.0,
+                "params": {},
+                "subject": { "#class": "PrimaryTarget" },
+                "filter": "ENEMIES",
+                "conditions": []
+              },
+              {
+                "#class": "Status",
+                "statusId": "STATUS_MARKED_SOUL",
+                "category": "DEBUFF",
+                "isDispellable": true,
+                "duration": 2,
+                "stackType": "NONE",
+                "stacks": 1,
+                "maxStacks": 1,
+                "value": 0.0,
+                "subject": { "#class": "PrimaryTarget" },
+                "filter": "ENEMIES",
+                "conditions": []
+              }
+            ]
+          }
+        },
+        {
+          "id": "tir_black_shadow",
+          "key": "black_shadow",
+          "name": "Black Shadow",
+          "description": "EXACT 2 FORWARD, LINE 1. Deals 1.0x ATK, pulls 1 tile, dispels 1 buff, and inflicts [Marked Soul] (2T). Transforms into Hell at 4+ [Soul Burden].",
+          "type": "NORMAL_SKILL",
+          "spCost": 2,
+          "imageUrl": "https://raw.githubusercontent.com/kyuris8931/Ludic-Habit-RPG-Preset/refs/heads/main/assets/skills/stun.png",
+          "author": "kyuris",
+          "tags": ["tir", "skill", "pull", "dispel"],
+          "version": "1.0.0",
+          "skillLogic": {
+            "spCost": 2,
+            "targeting": {
+              "selection": {
+                "rangeType": "RANGED",
+                "rangeValue": 2,
+                "scope": "EXACT",
+                "validTarget": "ENEMY",
+                "targetState": "ALIVE",
+                "direction": "FORWARD"
+              },
+              "impact": {
+                "shape": "LINE",
+                "size": 1
+              }
+            },
+            "enhancedSkillId": "tir_hell",
+            "enhanceConditions": [
+              {
+                "#class": "HasStatus",
+                "subject": {
+                  "#class": "SmartSelect",
+                  "team": "ALLY",
+                  "criteria": "CASTER",
+                  "count": 1
+                },
+                "statusId": "STATUS_SOUL_BURDEN",
+                "minStacks": 4
+              }
+            ],
+            "pipeline": [
+              {
+                "#class": "Instant",
+                "type": "DAMAGE",
+                "multiplier": 1.0,
+                "params": {},
+                "subject": { "#class": "PrimaryTarget" },
+                "filter": "ENEMIES",
+                "conditions": []
+              },
+              {
+                "#class": "Instant",
+                "type": "PULL",
+                "multiplier": 1.0,
+                "params": {},
+                "subject": { "#class": "PrimaryTarget" },
+                "filter": "ENEMIES",
+                "conditions": []
+              },
+              {
+                "#class": "Instant",
+                "type": "DISPEL",
+                "multiplier": 1.0,
+                "params": {},
+                "subject": { "#class": "PrimaryTarget" },
+                "filter": "ENEMIES",
+                "conditions": []
+              },
+              {
+                "#class": "Status",
+                "statusId": "STATUS_MARKED_SOUL",
+                "category": "DEBUFF",
+                "isDispellable": true,
+                "duration": 2,
+                "stackType": "NONE",
+                "stacks": 1,
+                "maxStacks": 1,
+                "value": 0.0,
+                "subject": { "#class": "PrimaryTarget" },
+                "filter": "ENEMIES",
+                "conditions": []
+              }
+            ]
+          }
+        },
+        {
+          "id": "tir_hell",
+          "key": "hell",
+          "name": "Hell",
+          "description": "Enhanced Black Shadow (4+ [Soul Burden]). EXACT 2 BACKWARD, RADIUS 1. Deals 1.3x ATK, dispels 1 buff, bonus +0.65x ATK vs [Marked Soul] below 30% HP. Kill refunds +1 SP & +20 Gauge.",
+          "type": "NORMAL_SKILL",
+          "spCost": 2,
+          "imageUrl": "https://raw.githubusercontent.com/kyuris8931/Ludic-Habit-RPG-Preset/refs/heads/main/assets/skills/bomb.png",
+          "author": "kyuris",
+          "tags": ["tir", "enhanced", "execute", "aoe"],
+          "version": "1.0.0",
+          "skillLogic": {
+            "spCost": 2,
+            "targeting": {
+              "selection": {
+                "rangeType": "RANGED",
+                "rangeValue": 2,
+                "scope": "EXACT",
+                "validTarget": "ENEMY",
+                "targetState": "ALIVE",
+                "direction": "BACKWARD"
+              },
+              "impact": {
+                "shape": "RADIUS",
+                "size": 1
+              }
+            },
+            "pipeline": [
+              {
+                "#class": "Instant",
+                "type": "DAMAGE",
+                "multiplier": 1.3,
+                "params": {},
+                "subject": { "#class": "PrimaryTarget" },
+                "filter": "ENEMIES",
+                "conditions": []
+              },
+              {
+                "#class": "Instant",
+                "type": "DISPEL",
+                "multiplier": 1.0,
+                "params": {},
+                "subject": { "#class": "PrimaryTarget" },
+                "filter": "ENEMIES",
+                "conditions": []
+              },
+              {
+                "#class": "Instant",
+                "type": "DAMAGE",
+                "multiplier": 0.65,
+                "params": {},
+                "subject": { "#class": "PrimaryTarget" },
+                "filter": "ENEMIES",
+                "conditions": [
+                  {
+                    "#class": "HasStatus",
+                    "subject": { "#class": "PrimaryTarget" },
+                    "statusId": "STATUS_MARKED_SOUL",
+                    "minStacks": 1
+                  },
+                  {
+                    "#class": "HpThreshold",
+                    "subject": { "#class": "PrimaryTarget" },
+                    "type": "BELOW",
+                    "percentage": 0.30
+                  }
+                ]
+              },
+              {
+                "#class": "Instant",
+                "type": "RESOURCE_MOD",
+                "multiplier": 1.0,
+                "params": { "resource": "SP" },
+                "subject": {
+                  "#class": "SmartSelect",
+                  "team": "ALLY",
+                  "criteria": "CASTER",
+                  "count": 1
+                },
+                "filter": "ALLIES",
+                "conditions": [
+                  { "#class": "PreviousStepKilled" }
+                ]
+              },
+              {
+                "#class": "Instant",
+                "type": "RESOURCE_MOD",
+                "multiplier": 20.0,
+                "params": { "resource": "GAUGE" },
+                "subject": {
+                  "#class": "SmartSelect",
+                  "team": "ALLY",
+                  "criteria": "CASTER",
+                  "count": 1
+                },
+                "filter": "ALLIES",
+                "conditions": [
+                  { "#class": "PreviousStepKilled" }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "tir_judgement",
+          "key": "judgement",
+          "name": "Judgement",
+          "description": "GLOBAL Single Enemy (100 Gauge). Deals 1.6x ATK + 0.35x/stack [Soul Burden] (+0.45x vs [Marked Soul]), consumes up to 3 stacks to heal all living allies 15% Max HP & grant +15 Gauge. Kill refunds +30 Gauge.",
+          "type": "ULTIMATE",
+          "spCost": 0,
+          "imageUrl": "https://raw.githubusercontent.com/kyuris8931/Ludic-Habit-RPG-Preset/refs/heads/main/assets/skills/shield.png",
+          "author": "kyuris",
+          "tags": ["tir", "ultimate", "finisher"],
+          "version": "1.0.0",
+          "skillLogic": {
+            "spCost": 0,
+            "gaugeCost": 100,
+            "targeting": {
+              "selection": {
+                "rangeType": "GLOBAL",
+                "rangeValue": 0,
+                "scope": "WITHIN",
+                "validTarget": "ENEMY",
+                "targetState": "ALIVE",
+                "direction": "ALL"
+              },
+              "impact": {
+                "shape": "SINGLE",
+                "size": 0
+              }
+            },
+            "pipeline": [
+              {
+                "#class": "Instant",
+                "type": "DAMAGE",
+                "multiplier": 1.6,
+                "params": {
+                  "scaleStatusId": "STATUS_SOUL_BURDEN",
+                  "scalePerStack": "0.35",
+                  "scaleSubject": "CASTER"
+                },
+                "subject": { "#class": "PrimaryTarget" },
+                "filter": "ENEMIES",
+                "conditions": []
+              },
+              {
+                "#class": "Instant",
+                "type": "DAMAGE",
+                "multiplier": 0.45,
+                "params": {},
+                "subject": { "#class": "PrimaryTarget" },
+                "filter": "ENEMIES",
+                "conditions": [
+                  {
+                    "#class": "HasStatus",
+                    "subject": { "#class": "PrimaryTarget" },
+                    "statusId": "STATUS_MARKED_SOUL",
+                    "minStacks": 1
+                  }
+                ]
+              },
+              {
+                "#class": "Instant",
+                "type": "CONSUME_STATUS",
+                "multiplier": 3.0,
+                "params": { "statusId": "STATUS_SOUL_BURDEN" },
+                "subject": {
+                  "#class": "SmartSelect",
+                  "team": "ALLY",
+                  "criteria": "CASTER",
+                  "count": 1
+                },
+                "filter": "ALLIES",
+                "conditions": []
+              },
+              {
+                "#class": "Instant",
+                "type": "HEAL",
+                "multiplier": 0.15,
+                "params": { "scaleMode": "TARGET_MAX_HP" },
+                "subject": {
+                  "#class": "SmartSelect",
+                  "team": "ALLY",
+                  "criteria": "NONE",
+                  "count": 99
+                },
+                "filter": "ALLIES",
+                "conditions": []
+              },
+              {
+                "#class": "Instant",
+                "type": "RESOURCE_MOD",
+                "multiplier": 15.0,
+                "params": { "resource": "GAUGE" },
+                "subject": {
+                  "#class": "SmartSelect",
+                  "team": "ALLY",
+                  "criteria": "NONE",
+                  "count": 99
+                },
+                "filter": "ALLIES",
+                "conditions": []
+              },
+              {
+                "#class": "Instant",
+                "type": "RESOURCE_MOD",
+                "multiplier": 30.0,
+                "params": { "resource": "GAUGE" },
+                "subject": {
+                  "#class": "SmartSelect",
+                  "team": "ALLY",
+                  "criteria": "CASTER",
+                  "count": 1
+                },
+                "filter": "ALLIES",
+                "conditions": [
+                  { "#class": "PreviousStepKilled" }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
   ]
 }
