@@ -1,0 +1,126 @@
+{
+  "id": "template_hero_ready_lobby_visit",
+  "name": "Hero Ready Lobby Check-In",
+  "description": "Brings resting heroes back to the lobby when their post-battle cooldown ends, with queued tap-to-advance check-in lines and automatic scene restore.",
+  "author": "Ludic",
+  "tags": ["flow", "lobby", "cooldown", "suikoden"],
+  "version": "1.0.0",
+  "content": {
+    "variables": [
+      {
+        "key": "HeroReadyDialogues",
+        "label": "Hero Ready Dialogues (JSON)",
+        "description": "Maps hero_key (or _default) to an array of English check-in lines shown when battle cooldown finishes.",
+        "promptOnInstall": false,
+        "overwriteExisting": false,
+        "defaultValue": {
+          "_default": [
+            "I'm all rested up. Ready to head out whenever you are!",
+            "Break's over—count me in for the next battle.",
+            "Caught my breath. Got a new mission for us?"
+          ],
+          "tir_mcdohl": [
+            "I'm rested. If the road calls again, I'm ready to lead.",
+            "The quiet was nice while it lasted. Let me know when you need my staff.",
+            "This rune never truly sleeps, and neither will my resolve. I'm ready.",
+            "A short rest is enough. Our friends are counting on us.",
+            "I've caught my breath. Whenever you give the word, I'll march."
+          ],
+          "riou": [
+            "I'm back and feeling great! Let's go protect everyone together.",
+            "All rested up! I won't leave anyone behind on the next battle.",
+            "Break's over—my tonfas are ready whenever you are!",
+            "Glad I got to rest a bit. Need a hand for the next fight?",
+            "Count me in! No matter how tough it gets, we'll see it through together."
+          ]
+        }
+      },
+      {
+        "key": "ActiveLobbyVisit",
+        "label": "Active Lobby Visit State",
+        "description": "Internal state storing the hero currently visiting the lobby.",
+        "promptOnInstall": false,
+        "overwriteExisting": false,
+        "defaultValue": ""
+      },
+      {
+        "key": "ReadyHeroQueue",
+        "label": "Ready Hero Queue",
+        "description": "Internal FIFO queue for heroes who finish cooldown while another hero is still greeting you.",
+        "promptOnInstall": false,
+        "overwriteExisting": false,
+        "defaultValue": []
+      },
+      {
+        "key": "PreviousHomeScene",
+        "label": "Previous Home Scene Backup",
+        "description": "Internal backup of the character displayed before a hero check-in visit started.",
+        "promptOnInstall": false,
+        "overwriteExisting": false,
+        "defaultValue": ""
+      }
+    ],
+    "flowActions": [
+      {
+        "id": "act_hero_ready_visit",
+        "name": "Hero Ready Lobby Visit",
+        "description": "Shows a rested hero in the lobby or queues them if another hero is currently visiting.",
+        "chains": {
+          "main": {
+            "id": "main",
+            "name": "Main",
+            "nodes": [
+              {
+                "id": "node_visit_script",
+                "type": "script",
+                "label": "Show or Queue Ready Hero",
+                "params": {
+                  "code": "const parseJson=(v,f)=>{if(v==null||v===\"\")return f;if(typeof v===\"object\")return v;try{return JSON.parse(v);}catch(_){return f;}};const db=parseJson(global.HeroReadyDialogues,{});const key=trigger.hero_key||trigger.hero_template_id||\"_default\";const pool=Array.isArray(db[key])&&db[key].length?db[key]:(Array.isArray(db._default)&&db._default.length?db._default:[\"I'm all rested up. Ready to head out whenever you are!\"]);const line=pool[Math.floor(Math.random()*pool.length)];const entry={image:trigger.hero_image||\"official_hero_n_mc_idle\",name:trigger.hero_name||\"Hero\",dialogue:line};const current=parseJson(global.ActiveLobbyVisit,null);const queue=parseJson(global.ReadyHeroQueue,[]);if(!current){ludic.system.setGlobal(\"PreviousHomeScene\",JSON.stringify({image:trigger.current_home_image||\"official_hero_n_mc_idle\",name:trigger.current_home_name||\"Commander\",dialogue:\"Welcome back!\"}));ludic.system.setGlobal(\"ActiveLobbyVisit\",JSON.stringify(entry));ludic.home.setScene(\"\",entry.image,entry.name,entry.dialogue);}else{queue.push(entry);ludic.system.setGlobal(\"ReadyHeroQueue\",JSON.stringify(queue));}"
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "act_hero_ready_tap_next",
+        "name": "Advance or Restore Lobby Visit",
+        "description": "Advances to the next queued ready hero on tap, or restores the previous home character when the queue is empty.",
+        "chains": {
+          "main": {
+            "id": "main",
+            "name": "Main",
+            "nodes": [
+              {
+                "id": "node_tap_next_script",
+                "type": "script",
+                "label": "Next Ready Hero or Restore",
+                "params": {
+                  "code": "const parseJson=(v,f)=>{if(v==null||v===\"\")return f;if(typeof v===\"object\")return v;try{return JSON.parse(v);}catch(_){return f;}};const current=parseJson(global.ActiveLobbyVisit,null);if(current){const queue=parseJson(global.ReadyHeroQueue,[]);if(queue.length>0){const next=queue.shift();ludic.system.setGlobal(\"ReadyHeroQueue\",JSON.stringify(queue));ludic.system.setGlobal(\"ActiveLobbyVisit\",JSON.stringify(next));ludic.home.setScene(\"\",next.image,next.name,next.dialogue);}else{const prev=parseJson(global.PreviousHomeScene,{image:\"official_hero_n_mc_idle\",name:\"Commander\",dialogue:\"Welcome back!\"});ludic.system.setGlobal(\"ActiveLobbyVisit\",\"\");ludic.home.setScene(\"\",prev.image,prev.name,prev.dialogue||\"Welcome back!\");}}"
+                }
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "flowProfiles": [
+      {
+        "id": "prof_hero_ready_visit",
+        "name": "Hero Ready Lobby Check-In",
+        "triggerType": "ON_HERO_COOLDOWN_FINISHED",
+        "conditions": [],
+        "linkedActionIds": ["act_hero_ready_visit"],
+        "isActive": true
+      },
+      {
+        "id": "prof_hero_ready_tap_next",
+        "name": "Hero Ready Tap Next",
+        "triggerType": "ON_HOME_CHARACTER_TAPPED",
+        "conditions": [],
+        "linkedActionIds": ["act_hero_ready_tap_next"],
+        "isActive": true
+      }
+    ]
+  }
+}
